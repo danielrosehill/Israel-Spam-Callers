@@ -33,9 +33,22 @@ Each entry goes in [`callers.csv`](./callers.csv):
 
 The bottleneck is capture. You won't log a spammer manually at 09:00 on a Tuesday — you'll hang up, swear, forget. The workflow has to be: **tap once on the phone, sync later, PR weekly.**
 
-### Recommended stack (iOS & Android)
+### FOSS / F-Droid options (preferred)
 
-**Hiya** and **Truecaller** are the two mainstream spam-ID apps. Both let you *report* a number with one tap. Neither offers a frictionless official export of your personal report history — but there are workable paths:
+Truecaller and Hiya are privacy-hostile — they upload your contacts, monetise the graph, and the "spam ID" is really a dragnet. For the same job without the surveillance tax, stay on F-Droid:
+
+| App | Source | What it does | Export path |
+|---|---|---|---|
+| **Yet Another Call Blocker (YACB)** | [F-Droid](https://f-droid.org/packages/dummydomain.yetanothercallblocker/) · [GitLab](https://gitlab.com/xynngh/YetAnotherCallBlocker) | Identifies & blocks spam using the **ShouldAnswer** community DB, fully offline (DB ships with the app and updates in batches). No tracking, no account, no upload. Lets you mark numbers as spam locally. | Block list is a local SQLite DB — can be exported as CSV from the app (Settings → Data → Export) and pulled via ADB. This is the most workflow-friendly option. |
+| **Silence** (call & SMS blocker) | F-Droid | Manual blocklist only; no community DB. | Blocklist is plain text, trivially exportable. |
+| **Call Recorder – SCR / OpenCNAM-style lookups** | F-Droid | Recording rather than blocking, but some variants do offline CNAM. | Not relevant for blocklist export. |
+| **LineageOS / GrapheneOS built-in dialer** | ROM-level | Block & mark spam from the call log, no Google needed. | Same `adb content query` trick as below. |
+
+**YACB is the standout.** It's actively maintained, genuinely FOSS (Apache-2.0), privacy-respecting, and its local SQLite makes it the easiest to pipe into this repo.
+
+### Commercial / closed-source options (for comparison)
+
+If you don't want to go FOSS, the mainstream options have trade-offs:
 
 | App | Platform | Tap-to-report | Export path |
 |---|---|---|---|
@@ -47,9 +60,16 @@ The bottleneck is capture. You won't log a spammer manually at 09:00 on a Tuesda
 
 ### Recommended workflow
 
-**If you're on Android (and based on your stack you likely are — or could be):**
+**If you're on Android (FOSS route — recommended):**
 
-1. Install **Should I Answer?** or keep the default Google Phone app.
+1. Install **Yet Another Call Blocker** from F-Droid.
+2. When a spam call hits, long-press in the call log → *Block & mark as spam*. Takes 2 seconds.
+3. Monthly, in YACB: Settings → Data → Export → save CSV. Pull to laptop via `adb pull` or syncthing.
+4. Ingest script (see `scripts/ingest_yacb.py`) merges new rows into `callers.csv`.
+
+**If you're on Android (non-FOSS fallback):**
+
+1. Use the default Google Phone app's *Block & report spam*.
 2. When a spam call hits, tap *Block & report spam* in the call log. Takes 2 seconds.
 3. Weekly, run an `adb` pull of the call log into a staging folder:
    ```bash
@@ -74,8 +94,9 @@ The bottleneck is capture. You won't log a spammer manually at 09:00 on a Tuesda
 
 ### Planned tooling (in this repo)
 
+- `scripts/ingest_yacb.py` — parse a Yet Another Call Blocker CSV export (preferred path).
 - `scripts/ingest_adb.py` — parse an `adb content query` dump, cross-reference a "spam-flagged" list, append new rows.
-- `scripts/ingest_truecaller.py` — parse a Truecaller GDPR export ZIP.
+- `scripts/ingest_truecaller.py` — parse a Truecaller GDPR export ZIP (only if you're stuck on Truecaller).
 - `scripts/dedupe.py` — merge duplicate numbers, increment `call_count`, update `last_seen`.
 - `scripts/export_blocklist.py` — emit an iOS Call Directory-compatible CSV and an Android-compatible list for use with blocker apps.
 
