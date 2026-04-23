@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "exported_at": "2026-04-23T12:47:24Z",
+  "app_version": "0.2.3",
+  "total_count": 1,
+  "blocked_numbers": [
+    {
+      "phoneNumber": "+97233094846",
+      "label": "",
+      "isPrefix": false,
+      "createdAt": 1776937637054
+    }
+  ]
+}
